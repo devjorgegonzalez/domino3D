@@ -1,0 +1,11 @@
+services:
+  domino-venezolano:
+    build: .
+    container_name: domino-venezolano-3d
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      - PORT=3000
+      # Opcional: coloca la IP de tu PC en tu Wi-Fi (ej. 192.168.0.160) para mostrarla en el botón "Copiar"
+      - LAN_HOST=${LAN_HOST:-}

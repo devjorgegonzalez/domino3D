@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dominó Venezolano 3D — Multijugador LAN</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "/vendor/three/build/three.module.js",
+          "three/addons/": "/vendor/three/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <!-- Mesa 3D siempre presente de fondo -->
+    <div id="canvas-container" aria-label="Mesa de dominó venezolano 3D"></div>
+
+    <!-- ===================== 1. LOBBY LAN ===================== -->
+    <section id="view-lobby" class="overlay-screen">
+      <div class="lobby-shell">
+        <header class="lobby-header">
+          <div class="lobby-title">
+            <h1>Dominó Venezolano 3D</h1>
+            <p>Multijugador en Red Local (2 a 4 jugadores) · Salida con la Cochina 6|6 · Sentido Antihorario</p>
+          </div>
+          <div class="lan-chip">
+            <span>Red Local:</span>
+            <code id="lan-url">cargando...</code>
+            <button class="btn" id="btn-copy-lan" style="padding: 4px 8px; font-size: 0.74rem">Copiar</button>
+          </div>
+        </header>
+
+        <div class="lobby-grid">
+          <!-- Crear mesa -->
+          <div class="card-section">
+            <h2>Crear Nueva Mesa</h2>
+            <div class="field">
+              <label for="input-name">Tu Nombre en la Mesa</label>
+              <input id="input-name" class="input" type="text" maxlength="18" placeholder="Ej. Carlos, María..." />
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="select-players">Jugadores</label>
+                <select id="select-players" class="select">
+                  <option value="4" selected>4 Jugadores (Parejas)</option>
+                  <option value="3">3 Jugadores (Con pote)</option>
+                  <option value="2">2 Jugadores (1 vs 1)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="select-target">Meta de Puntos</label>
+                <select id="select-target" class="select">
+                  <option value="50">50 pts (Rápida)</option>
+                  <option value="100" selected>100 pts (Clásica)</option>
+                  <option value="150">150 pts</option>
+                  <option value="200">200 pts (Torneo)</option>
+                </select>
+              </div>
+            </div>
+
+            <button class="btn btn-gold" id="btn-create-room" style="padding: 11px">
+              Crear Mesa y Abrir Sala
+            </button>
+            <div class="error-msg" id="lobby-error"></div>
+          </div>
+
+          <!-- Unirse a mesa en LAN -->
+          <div class="card-section">
+            <h2>Unirse a una Mesa en tu Red</h2>
+            <div class="join-row">
+              <input
+                id="input-code"
+                class="input"
+                type="text"
+                maxlength="6"
+                placeholder="Código (ej. A4K9)"
+                style="text-transform: uppercase"
+              />
+              <button class="btn btn-gold" id="btn-join-code">Entrar</button>
+              <button class="btn btn-spectate" id="btn-spectate-code" title="Ver partida como espectador">👁 Ver</button>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px">
+              <small style="color: var(--muted)">Mesas activas en esta red local:</small>
+              <button class="btn" id="btn-refresh-rooms" style="padding: 4px 8px; font-size: 0.74rem">
+                Actualizar
+              </button>
+            </div>
+
+            <div class="rooms-list" id="rooms-list">
+              <small style="color: var(--muted)">No hay mesas abiertas aún. ¡Crea la primera!</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 2. SALA DE ESPERA ===================== -->
+    <section id="view-waiting" class="overlay-screen hidden">
+      <div class="lobby-shell waiting-shell">
+        <header class="lobby-header">
+          <div class="lobby-title">
+            <h1>Sala de Espera</h1>
+            <p id="waiting-subtitle">4 Jugadores (Parejas) · Meta 100 pts</p>
+          </div>
+          <button class="btn btn-danger" id="btn-leave-waiting">Salir</button>
+        </header>
+
+        <div class="code-banner">
+          <div>
+            <small style="color: var(--muted); display: block">CÓDIGO DE LA MESA</small>
+            <div class="code-big" id="waiting-code">----</div>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <button class="btn btn-gold" id="btn-show-qr">📱 Ver QR</button>
+            <button class="btn" id="btn-copy-invite">Copiar Enlace</button>
+          </div>
+        </div>
+
+        <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 10px">
+          Haz clic en cualquier puesto libre para cambiar de asiento o pareja antes de repartir:
+        </p>
+        <div class="seats-grid" id="waiting-seats"></div>
+
+        <div class="waiting-footer">
+          <label class="checkbox-row" id="wrap-fill-bots">
+            <input type="checkbox" id="chk-fill-bots" checked />
+            Rellenar puestos vacíos con Bots
+          </label>
+          <div style="display: flex; gap: 10px; align-items: center">
+            <span id="waiting-hint" style="font-size: 0.82rem; color: var(--muted)"></span>
+            <button class="btn btn-gold" id="btn-start-match">¡Repartir Fichas!</button>
+          </div>
+        </div>
+        <div class="error-msg" id="waiting-error" style="margin-top: 8px"></div>
+      </div>
+    </section>
+
+    <!-- ===================== 3. HUD EN PARTIDA ===================== -->
+    <div id="view-game" class="hidden">
+      <header class="hud-top">
+        <div class="hud-card score-row" id="score-board"></div>
+
+        <div class="hud-card brand-card">
+          <div class="brand-title">Dominó Venezolano 3D · <span id="hud-room-code"></span></div>
+          <div class="turn-badge">
+            <span class="turn-dot" id="turn-dot"></span>
+            <span id="turn-label">Esperando...</span>
+          </div>
+        </div>
+
+        <div class="hud-card toolbar">
+          <button class="btn" id="btn-cam-player">Vista Jugador</button>
+          <button class="btn" id="btn-cam-top">Vista Mesa</button>
+          <button class="btn" id="btn-sound">Sonido: ON</button>
+          <button class="btn btn-danger" id="btn-leave-game">Salir</button>
+        </div>
+      </header>
+
+      <div class="status-banner" id="status-banner"></div>
+
+      <!-- Etiquetas de los jugadores alrededor de la mesa -->
+      <div class="seat-badge seat-north hidden" id="badge-north"></div>
+      <div class="seat-badge seat-west hidden" id="badge-west"></div>
+      <div class="seat-badge seat-east hidden" id="badge-east"></div>
+      <div class="seat-badge seat-south hidden" id="badge-south"></div>
+
+      <!-- Registro de jugadas -->
+      <aside class="log-box" id="move-log"></aside>
+
+      <!-- Mano local y acciones -->
+      <section class="hand-dock">
+        <div class="side-prompt" id="side-prompt">
+          <span>Elige el extremo:</span>
+          <button class="btn btn-left" id="btn-play-left">← Izquierda</button>
+          <button class="btn btn-right" id="btn-play-right">Derecha →</button>
+          <button class="btn" id="btn-cancel-side">Cancelar</button>
+        </div>
+
+        <div class="hand-actions">
+          <button class="btn btn-gold hidden" id="btn-draw">Agarrar del Pote</button>
+          <button class="btn hidden" id="btn-pass">Paso (Tocar Mesa)</button>
+          <button class="btn btn-hide-hand hidden" id="btn-toggle-hand">🙈 Ocultar Fichas</button>
+        </div>
+
+        <div class="spectator-banner hidden" id="spectator-banner">
+          👁 Modo Espectador · Observando partida en vivo
+        </div>
+
+        <div class="quick-chat-bar">
+          <button class="chat-chip" data-msg="¡Cochina!">¡Cochina!</button>
+          <button class="chat-chip" data-msg="¡Paso!">¡Paso!</button>
+          <button class="chat-chip" data-msg="¡Trancado!">¡Trancado!</button>
+          <button class="chat-chip" data-msg="¡Buena jugada!">¡Buena jugada!</button>
+          <button class="chat-chip" data-msg="¡Me pegué!">¡Me pegué!</button>
+        </div>
+
+        <div class="hand-tray" id="hand-tray" role="group" aria-label="Tus fichas"></div>
+      </section>
+    </div>
+
+    <!-- Modal Fin de Mano / Partida -->
+    <dialog id="modal-round">
+      <h2 id="round-title">Fin de la Mano</h2>
+      <p id="round-subtitle"></p>
+      <table class="breakdown-table">
+        <thead>
+          <tr>
+            <th>Jugador</th>
+            <th>Fichas Restantes</th>
+            <th>Pintas</th>
+          </tr>
+        </thead>
+        <tbody id="round-breakdown"></tbody>
+      </table>
+      <div class="dialog-footer">
+        <button class="btn btn-gold" id="btn-next-round">Siguiente Mano</button>
+      </div>
+    </dialog>
+
+    <!-- Modal Código QR de Invitación -->
+    <dialog id="modal-qr">
+      <h2>Escanea para Unirte a la Mesa</h2>
+      <p>Apunta la cámara del teléfono para abrir el enlace con el código listo:</p>
+      <div class="qr-card">
+        <img id="qr-image" alt="Código QR de invitación a la mesa" width="260" height="260" />
+      </div>
+      <div class="qr-details">
+        <div class="qr-code-tag">Código: <strong id="qr-room-code">----</strong></div>
+        <code class="qr-link-text" id="qr-link-text"></code>
+      </div>
+      <div class="dialog-footer">
+        <button class="btn" id="btn-qr-copy">Copiar Enlace</button>
+        <button class="btn btn-gold" id="btn-close-qr">Cerrar</button>
+      </div>
+    </dialog>
+
+    <div class="toast hidden" id="toast"></div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script type="module" src="/client.js"></script>
+  </body>
+</html>

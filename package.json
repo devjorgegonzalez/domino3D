@@ -1,0 +1,24 @@
+{
+  "name": "domino-venezolano-3d",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Juego Web 3D de Dominó Venezolano Multijugador (2 a 4 jugadores) en Red Local con Docker",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "prototype": "node scripts/dev-server.mjs",
+    "generate-assets": "node scripts/generate-assets.mjs",
+    "generate-assets:dry-run": "node scripts/generate-assets.mjs --dry-run",
+    "test:engine": "node server/test-engine.mjs"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.1",
+    "three": "^0.170.0"
+  },
+  "optionalDependencies": {
+    "@google/genai": "^3.5.0"
+  }
+}

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dominó Venezolano 3D — Prototipo Interactivo</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="canvas-container" aria-label="Mesa de dominó venezolano 3D"></div>
+
+    <!-- HUD Superior -->
+    <header class="hud-top">
+      <div class="hud-card score-row" id="score-board"></div>
+
+      <div class="hud-card brand-card">
+        <div class="brand-title">Dominó Venezolano 3D</div>
+        <div class="turn-badge">
+          <span class="turn-dot" id="turn-dot"></span>
+          <span id="turn-label">Cargando mesa...</span>
+        </div>
+      </div>
+
+      <div class="hud-card toolbar">
+        <button class="btn" id="btn-cam-player" title="Vista jugador 3/4">Vista Jugador</button>
+        <button class="btn" id="btn-cam-top" title="Vista cenital sobre la mesa">Vista Mesa</button>
+        <button class="btn" id="btn-sound" title="Activar/Desactivar sonido">Sonido: ON</button>
+        <button class="btn" id="btn-concept" title="Ver Concept Art generado con IA">Concept IA</button>
+        <button class="btn btn-gold" id="btn-new-game">Nueva Partida</button>
+      </div>
+    </header>
+
+    <div class="status-banner" id="status-banner">
+      Arrastra con el mouse para rotar la mesa 3D · Haz clic en una ficha iluminada para jugar
+    </div>
+
+    <!-- Registro de jugadas -->
+    <aside class="log-box" id="move-log" aria-live="polite"></aside>
+
+    <!-- Mano del jugador -->
+    <section class="hand-dock">
+      <div class="side-prompt" id="side-prompt">
+        <span>Esa ficha entra por ambos extremos:</span>
+        <button class="btn btn-gold" id="btn-play-left">Jugar Izquierda</button>
+        <button class="btn btn-gold" id="btn-play-right">Jugar Derecha</button>
+        <button class="btn" id="btn-cancel-side">Cancelar</button>
+      </div>
+
+      <div class="hand-actions">
+        <button class="btn btn-gold" id="btn-draw" style="display: none">Agarrar del Pote (0)</button>
+        <button class="btn" id="btn-pass" style="display: none">Paso (Tocar Mesa)</button>
+      </div>
+
+      <div class="hand-tray" id="hand-tray" role="group" aria-label="Tus fichas"></div>
+    </section>
+
+    <!-- Modal Nueva Partida / Modo -->
+    <dialog id="modal-setup">
+      <h2>Configurar Prototipo de Dominó Venezolano</h2>
+      <p>
+        Selecciona la cantidad de jugadores (en este prototipo juegas contra bots locales; en la
+        Fase 2 conectaremos salas en red local vía Docker + Socket.IO). Partida clásica a
+        <strong>100 puntos</strong>, salida obligatoria con la <strong>cochina (6|6)</strong> en la
+        primera mano y turnos en <strong>sentido antihorario</strong>.
+      </p>
+      <div class="mode-grid">
+        <button class="mode-option active" data-players="4">
+          <strong>4 Jugadores (Parejas)</strong>
+          <small>Nosotros vs Ellos · 28 fichas repartidas (7 c/u) · Sin pote</small>
+        </button>
+        <button class="mode-option" data-players="3">
+          <strong>3 Jugadores</strong>
+          <small>Todos contra todos · 7 fichas c/u · 7 en el pote</small>
+        </button>
+        <button class="mode-option" data-players="2">
+          <strong>2 Jugadores (1 vs 1)</strong>
+          <small>Mano a mano · 7 fichas c/u · 14 en el pote</small>
+        </button>
+      </div>
+      <div class="dialog-footer">
+        <button class="btn" id="btn-close-setup">Cancelar</button>
+        <button class="btn btn-gold" id="btn-start-match">Iniciar Partida</button>
+      </div>
+    </dialog>
+
+    <!-- Modal Fin de Mano -->
+    <dialog id="modal-round">
+      <h2 id="round-title">Fin de la Mano</h2>
+      <p id="round-subtitle"></p>
+      <table class="breakdown-table">
+        <thead>
+          <tr>
+            <th>Jugador</th>
+            <th>Fichas Restantes</th>
+            <th>Pintas</th>
+          </tr>
+        </thead>
+        <tbody id="round-breakdown"></tbody>
+      </table>
+      <div class="dialog-footer">
+        <button class="btn btn-gold" id="btn-next-round">Siguiente Mano</button>
+      </div>
+    </dialog>
+
+    <!-- Modal Concept Art IA -->
+    <dialog id="modal-concept">
+      <h2>Concept Art & Texturas (AI Studio / Nano Banana)</h2>
+      <p>
+        Este concepto guía la dirección artística de la mesa de caoba, el tapete verde esmeralda y
+        las fichas de marfil con remache de bronce. Las fichas 3D de la mesa se construyen de forma
+        procedural en Three.js ($0 USD) usando texturas PBR generadas por IA (~$0.13 USD total).
+      </p>
+      <img
+        src="../assets/concept-table-3d.jpg"
+        alt="Concept Art 3D Dominó Venezolano"
+        class="concept-preview"
+      />
+      <div class="dialog-footer">
+        <button class="btn btn-gold" id="btn-close-concept">Volver a la Mesa 3D</button>
+      </div>
+    </dialog>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
