@@ -1,5 +1,4 @@
 node_modules/
-infografia/
 .env
 .env.*
 npm-debug.log*
